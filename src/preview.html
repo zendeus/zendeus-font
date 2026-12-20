@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zendeus font preview</title>
+<style>
+@font-face {
+  font-family: "Zendeus";
+  src: url(data:font/woff2;base64,{{FONT}}) format("woff2");
+}
+:root { color-scheme: dark; --bg: #0b0c0e; --fg: #f4f4f2; --dim: #8b8f98; --line: #24262b; --accent: #7aa2ff; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 48px 24px 96px; }
+section { padding: 40px 0; border-top: 1px solid var(--line); }
+section:first-child { border-top: 0; }
+h2 { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); margin: 0 0 20px; }
+p { color: var(--dim); max-width: 62ch; margin: 0 0 16px; }
+.z { font-family: "Zendeus", sans-serif; line-height: 1.1; }
+.hero { font-size: clamp(48px, 13vw, 150px); margin: 0; overflow-wrap: anywhere; }
+
+.compare { --u: calc(min(100vw - 48px, 1032px) / 62); display: grid; gap: 8px; }
+.compare svg { width: calc(var(--u) * 60); height: auto; display: block; }
+.compare .z { font-size: calc(var(--u) * 12); margin-left: calc(var(--u) * -0.84); line-height: 0.9; white-space: nowrap; }
+.label { font-size: 12px; color: var(--dim); margin-top: 16px; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; margin-bottom: 20px; }
+.controls label { display: flex; gap: 8px; align-items: center; color: var(--dim); cursor: pointer; }
+input[type=text] { flex: 1 1 280px; background: #14161a; color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; font: inherit; }
+input[type=text]:focus-visible, input[type=range]:focus-visible, input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type=checkbox], input[type=range] { accent-color: var(--accent); }
+#tester { font-size: 96px; min-height: 1.2em; overflow-wrap: anywhere; }
+
+.pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.pair { border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+.pair .z { font-size: 52px; }
+.pair .off { font-feature-settings: "calt" 0; color: #555a63; }
+.words { font-size: clamp(28px, 6vw, 60px); display: grid; gap: 6px; overflow-wrap: anywhere; }
+.set { font-size: clamp(26px, 5vw, 46px); letter-spacing: .06em; overflow-wrap: anywhere; line-height: 1.5; }
+.closed { font-feature-settings: "ss01" 1; }
+.small { font-size: 22px; line-height: 1.5; max-width: 30em; }
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <p class="z hero">Zendeus</p>
+  </section>
+
+  <section>
+    <h2>Wordmark against the font</h2>
+    <div class="compare">
+      <div class="label">Original SVG</div>
+      {{LOGO}}
+      <div class="label">Typed in the font</div>
+      <div class="z">ZENDEUS</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Try it</h2>
+    <div class="controls">
+      <input type="text" id="text" value="Need a puzzle menu" aria-label="Text to preview">
+      <label><input type="checkbox" id="calt" checked> Connections</label>
+      <label><input type="checkbox" id="ss01"> Closed letters</label>
+      <label>Size <input type="range" id="size" min="24" max="200" value="96"></label>
+    </div>
+    <div class="z" id="tester"></div>
+  </section>
+
+  <section>
+    <h2>Connections</h2>
+    <p>A bar on the baseline runs on into the next one (E, L and Z into E or Z). The top of a stem runs on into the next top bar (H, M, N and U into B, D, E, F, P or R). Two pairs differ: E joins Z along the top, and M joins E along the baseline. Each card shows the pair joined, and below it the same pair with connections off.</p>
+    <div class="pairs" id="pairs"></div>
+  </section>
+
+  <section>
+    <h2>Words</h2>
+    <div class="z words">
+      <div>Home menu number</div>
+      <div>Design build deliver</div>
+      <div>Lezen puzzel één</div>
+      <div>Quick brown fox 2026</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Character set</h2>
+    <div class="z set">ABCDEFGHIJKLM<br>NOPQRSTUVWXYZ<br>0123456789<br>.,:;!?-–—_'"‘’“”()/+=<br>ÀÁÂÄ ÈÉÊË ÌÍÎÏ ÒÓÔÖ ÙÚÛÜ</div>
+    <div class="label">Closed letters (stylistic set 1)</div>
+    <div class="z set closed">BDEFPR</div>
+  </section>
+
+  <section>
+    <h2>Smaller sizes</h2>
+    <div class="z small">The quick brown fox jumps over the lazy dog. Pack my box with five dozen liquor jugs. 1234567890</div>
+  </section>
+</main>
+<script>
+const tester = document.getElementById('tester');
+const text = document.getElementById('text');
+const calt = document.getElementById('calt');
+const ss01 = document.getElementById('ss01');
+const size = document.getElementById('size');
+function update() {
+  tester.textContent = text.value;
+  tester.style.fontSize = size.value + 'px';
+  tester.style.fontFeatureSettings = `"calt" ${calt.checked ? 1 : 0}, "ss01" ${ss01.checked ? 1 : 0}`;
+}
+for (const el of [text, calt, ss01, size]) el.addEventListener('input', update);
+update();
+
+const pairs = ['ZE', 'LE', 'EE', 'ZZ', 'EZ', 'ND', 'NE', 'ME', 'HE', 'UR', 'UP', 'MB', 'NF'];
+document.getElementById('pairs').append(...pairs.map(p => {
+  const card = document.createElement('div');
+  card.className = 'pair';
+  const on = document.createElement('div');
+  on.className = 'z';
+  on.textContent = p;
+  const off = document.createElement('div');
+  off.className = 'z off';
+  off.textContent = p;
+  card.append(on, off);
+  return card;
+}));
+</script>
+</body>
+</html>
