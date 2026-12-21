@@ -9,8 +9,8 @@ import math
 from dataclasses import dataclass
 from pathlib import Path as FilePath
 
-from geom import (BIG, Shape, halfplane, leg, line, oval, par, poly, rect,
-                  ring, round_corners, svg_path_shapes)
+from geom import (BIG, Shape, _add, _point, halfplane, leg, line, oval, par,
+                  poly, rect, ring, round_corners, svg_path_shapes)
 
 UNIT = 1000 / 12    # font units per wordmark unit
 
@@ -206,15 +206,55 @@ def two_shape():
     past_touch = halfplane(touch, (touch[0] + u[1], touch[1] - u[0]))
     keep = rect(-BIG, cy, BIG, BIG) | (rect(cx, -BIG, BIG, cy + 1) & past_touch)
     top = ring(cx, cy, rx, ry, VS, HS + 1) & keep
-    diagonal = line((foot[0] - 200 * u[0], foot[1] - 200 * u[1]), touch, 95)
-    return (top | diagonal | rect(0, 0, 575, HS)) & rect(0, 0, BIG, CAP + 20)
+    t = 95
+    diagonal = line((foot[0] - 200 * u[0], foot[1] - 200 * u[1]), touch, t)
+    # The upper edge of the diagonal crosses the left end of the foot, so
+    # the foot is cut off along it, as in Z.
+    edge = (foot[0] - u[1] * t / 2, foot[1] + u[0] * t / 2)
+    below_upper_edge = halfplane((edge[0] + u[0], edge[1] + u[1]), edge)
+    bar = rect(0, 0, 575, HS) & below_upper_edge
+    return (top | diagonal | bar) & rect(0, 0, BIG, CAP + 20)
 
 
-def six_shape():
-    """A round bowl whose left side sweeps up and over to the right."""
-    bowl_ring = ring(290, 220, 290, 228, VS, HS + 1, K)
-    sweep = ring(330, 220, 330, CAP + OV - 220, VS, HS + 1, K) & rect(-10, 220, 475, CAP + 20)
-    return bowl_ring | sweep
+def six_shape(width=580, top=260):
+    """A round bowl on the baseline with a straight tail. The left edge of
+    the tail runs from (top, CAP) down to where it touches the bowl, so
+    the two meet without a corner."""
+    cx = width / 2
+    ry = (MT + OV) / 2
+    cy = MT - ry
+    # The upper-left quarter of the bowl's outline, from its top to its side.
+    quarter = ((cx, cy + ry), (cx - cx * K, cy + ry), (0, cy + ry * K), (0, cy))
+    end = (top, CAP)
+
+    def side(t):
+        a, b = _point(quarter, t), _point(quarter, t + 1e-4)
+        return (a[0] - end[0]) * (b[1] - a[1]) - (a[1] - end[1]) * (b[0] - a[0])
+
+    lo, hi = 0.0, 1.0
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        if side(mid) * side(0.0) > 0:
+            lo = mid
+        else:
+            hi = mid
+    touch = _point(quarter, lo)
+    n = math.hypot(end[0] - touch[0], end[1] - touch[1])
+    u = ((end[0] - touch[0]) / n, (end[1] - touch[1]) / n)
+    across = (u[1] * DS, -u[0] * DS)
+    far = (end[0] + 300 * u[0], end[1] + 300 * u[1])
+    tail = poly(touch, _add(touch, across), _add(far, across), far) & rect(-BIG, 0, BIG, CAP)
+    tail -= oval(cx, cy, cx - VS, ry - HS - 1, K)
+    return ring(cx, cy, cx, ry, VS, HS + 1, K) | tail
+
+
+def seven_shape(width=560, foot=270, inset=68):
+    """The right edge of the diagonal passes `inset` below the top-right
+    corner, and the bar is cut off along it, as in Z."""
+    top = foot + (width - foot) * CAP / (CAP - inset)
+    diagonal = par(foot, top, 0, CAP, DS, -1) & rect(0, 0, width, CAP)
+    left_of_edge = halfplane((foot, 0), (top, CAP))
+    return (rect(0, CAP - HS, width, CAP) & left_of_edge) | diagonal
 
 
 def digit_shapes():
@@ -229,10 +269,10 @@ def digit_shapes():
                                                          & rect(0, 0, 470, CAP))
     s["five"] = rect(0, CAP - HS, 540, CAP) | stem(0, MB, CAP) | low
     s["six"] = six_shape()
-    s["seven"] = rect(0, CAP - HS, 560, CAP) | par(270, 560, 0, CAP - 1, DS, -1)
+    s["seven"] = seven_shape()
     s["eight"] = (ring(285, 511, 262, 197, VS, HS + 1, K)
                   | ring(285, 196.5, 285, 204.5, VS, HS + 1, K))
-    s["nine"] = s["six"].rot180(290, CAP / 2)
+    s["nine"] = s["six"].rot180(290, CAP / 2).clean()
     return s
 
 
